@@ -1,43 +1,50 @@
-const fs = require('fs');
-const path = require('path');
+const userRepository = require("../repositories/userRepository");
+const passwordService = require("./passwordService");
 
-const usersFilePath = path.join(__dirname, '../data/users.json');
+async function register({ name, email, password }) {
+  const userExists = userRepository.findByEmail(email);
 
-function readUsers() {
-  const data = fs.readFileSync(usersFilePath, 'utf-8');
-  return JSON.parse(data);
-}
-
-function saveUsers(users) {
-  fs.writeFileSync(usersFilePath, JSON.stringify(users, null, 2));
-}
-
-function createUser({ name, email, password }) {
-  const users = readUsers();
-
-  const userAlreadyExists = users.find(user => user.email === email);
-  if (userAlreadyExists) {
-    throw new Error('E-mail already registered');
+  if (userExists) {
+    throw new Error("User already exists");
   }
 
-  const newUser = {
-    id: Date.now(),
+  const hashedPassword = await passwordService.hash(password);
+
+  const newUser = userRepository.create({
     name,
     email,
-    password, // depois vamos criptografar
-    createdAt: new Date().toISOString()
-  };
+    password: hashedPassword,
+  });
 
-  users.push(newUser);
-  saveUsers(users);
+  // 🚫 remove password antes de retornar
+  const { password: _, ...safeUser } = newUser;
 
-  return {
-    id: newUser.id,
-    name: newUser.name,
-    email: newUser.email
-  };
+  return safeUser;
+}
+
+async function login({ email, password }) {
+  const user = userRepository.findByEmail(email);
+
+  if (!user) {
+    throw new Error("Invalid email or password");
+  }
+
+  const passwordMatch = await passwordService.compare(
+    password,
+    user.password
+  );
+
+  if (!passwordMatch) {
+    throw new Error("Invalid email or password");
+  }
+
+  // 🚫 remove password antes de retornar
+  const { password: _, ...safeUser } = user;
+
+  return safeUser;
 }
 
 module.exports = {
-  createUser
+  register,
+  login,
 };
