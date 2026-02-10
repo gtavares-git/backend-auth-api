@@ -1,31 +1,27 @@
 // ===== Dependencies =====
 const userRepository = require("../repositories/userRepository");
 const passwordService = require("./passwordService");
+const tokenService = require("./tokenService");
 const AppError = require("../errors/AppError");
 
 // ======================================================
 // REGISTER SERVICE
-// Regra de negócio do cadastro
 // ======================================================
 async function register({ name, email, password }) {
-  // 1️⃣ Regra: email não pode existir
   const userExists = userRepository.findByEmail(email);
 
   if (userExists) {
     throw new AppError("User already exists", 409);
   }
 
-  // 2️⃣ Regra: senha SEMPRE deve ser criptografada
   const hashedPassword = await passwordService.hash(password);
 
-  // 3️⃣ Persistência (repository)
   const newUser = userRepository.create({
     name,
     email,
     password: hashedPassword,
   });
 
-  // 4️⃣ Contrato de saída do service (nunca vaza password)
   return {
     name: newUser.name,
     email: newUser.email,
@@ -33,18 +29,17 @@ async function register({ name, email, password }) {
 }
 
 // ======================================================
-// LOGIN SERVICE
-// Regra de negócio do login
+// LOGIN SERVICE (V3)
 // ======================================================
 async function login({ email, password }) {
-  // 1️⃣ Regra: usuário precisa existir
+  // 1️⃣ Usuário precisa existir
   const user = userRepository.findByEmail(email);
 
   if (!user) {
     throw new AppError("Invalid email or password", 401);
   }
 
-  // 2️⃣ Regra: senha precisa bater
+  // 2️⃣ Senha precisa bater
   const passwordMatch = await passwordService.compare(
     password,
     user.password
@@ -54,10 +49,19 @@ async function login({ email, password }) {
     throw new AppError("Invalid email or password", 401);
   }
 
-  // 3️⃣ Contrato de saída do service
-  return {
-    name: user.name,
+  // 3️⃣ Geração do JWT (a sessão da API)
+  const token = tokenService.generateToken({
+    id: user.id,
     email: user.email,
+  });
+
+  // 4️⃣ Novo contrato de saída
+  return {
+    user: {
+      name: user.name,
+      email: user.email,
+    },
+    token,
   };
 }
 

@@ -1,14 +1,8 @@
-// ===== Dependencies =====
 const authService = require("../services/authService");
 
 // ======================================================
 // REGISTER CONTROLLER
 // ======================================================
-// Controller é responsável APENAS por:
-// - Receber req
-// - Chamar o service
-// - Devolver resposta HTTP
-
 async function registerController(req, res, next) {
   try {
     const { name, email, password } = req.body;
@@ -21,32 +15,47 @@ async function registerController(req, res, next) {
       data: user,
     });
   } catch (error) {
-    next(error); // delega para o errorHandler
+    next(error);
   }
 }
 
 // ======================================================
-// LOGIN CONTROLLER
+// LOGIN CONTROLLER (V3)
 // ======================================================
-
 async function loginController(req, res, next) {
   try {
     const { email, password } = req.body;
 
-    const user = await authService.login({ email, password });
+    const { user, token } = await authService.login({ email, password });
 
     return res.status(200).json({
       success: true,
       message: "Login successful",
-      data: user,
+      data: {
+        user,
+        token,
+      },
     });
   } catch (error) {
     next(error);
   }
 }
 
-// ===== Exports =====
+async function meController(req, res, next) {
+  try {
+    return res.status(200).json({
+      success: true,
+      data: req.user,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
 module.exports = {
   registerController,
   loginController,
+  meController,
 };
+
