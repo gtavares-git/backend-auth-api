@@ -1,19 +1,27 @@
+// ===== Environment Variables =====
+require("dotenv").config();
+
+// ===== Dependencies =====
 const express = require("express");
+
+// ===== App Initialization =====
 const app = express();
 
-// ===== Middlewares globais =====
+// ===== Global Middlewares =====
+// Permite que a API entenda JSON no body das requisições
 app.use(express.json());
 
-// ===== Rotas =====
+// ===== Routes =====
 const authRoutes = require("./routes/auth");
 app.use("/api/v1/auth", authRoutes);
 
-// ===== Error Handler =====
+// ===== Error Handling Middleware (SEMPRE por último) =====
 const errorHandler = require("./middlewares/errorHandler");
 app.use(errorHandler);
 
-// ===== Server =====
-const PORT = 3000;
+// ===== Server Initialization =====
+const PORT = process.env.PORT || 3000;
+
 app.listen(PORT, () => {
-  console.log(`Servidor rodando na porta ${PORT}`);
+  console.log(`🚀 Server running on port ${PORT}`);
 });

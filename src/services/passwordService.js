@@ -1,16 +1,28 @@
+// ===== Dependencies =====
 const bcrypt = require("bcrypt");
 
+// ===== Config =====
+// Custo da criptografia (quanto maior, mais seguro e mais pesado)
 const SALT_ROUNDS = 10;
 
-async function hashPassword(password) {
+// ======================================================
+// HASH PASSWORD
+// Responsável por transformar senha em hash seguro
+// ======================================================
+async function hash(password) {
   return bcrypt.hash(password, SALT_ROUNDS);
 }
 
-async function comparePassword(password, hash) {
-  return bcrypt.compare(password, hash);
+// ======================================================
+// COMPARE PASSWORDS
+// Compara senha digitada com senha criptografada
+// ======================================================
+async function compare(password, hashedPassword) {
+  return bcrypt.compare(password, hashedPassword);
 }
 
+// ===== Exports =====
 module.exports = {
-  hashPassword,
-  comparePassword,
+  hash,
+  compare,
 };

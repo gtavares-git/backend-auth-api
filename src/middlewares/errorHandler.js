@@ -1,9 +1,20 @@
-function errorHandler(err, req, res, next) {
-  console.error(err);
+const AppError = require("../errors/AppError");
 
-  return res.status(err.statusCode || 500).json({
+function errorHandler(err, req, res, next) {
+  // ✅ Erros conhecidos da aplicação (regras de negócio, validação, etc)
+  if (err instanceof AppError) {
+    return res.status(err.statusCode).json({
+      success: false,
+      error: err.message,
+    });
+  }
+
+  // ❌ Erros inesperados (bugs)
+  console.error("UNEXPECTED ERROR:", err);
+
+  return res.status(500).json({
     success: false,
-    error: err.message || "Erro interno do servidor",
+    error: "Internal server error",
   });
 }
 

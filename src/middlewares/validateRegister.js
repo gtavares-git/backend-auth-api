@@ -1,30 +1,33 @@
+const AppError = require("../errors/AppError");
+
 function validateRegister(req, res, next) {
   const { name, email, password } = req.body;
 
-  if (!name || !email || !password) {
-    return res.status(400).json({
-      success: false,
-      message: "Name, email and password are required",
-    });
+  // name obrigatório e válido
+  if (typeof name !== "string" || name.trim().length < 2) {
+    throw new AppError("Name must be at least 2 characters", 400);
   }
 
-  if (password.length < 6) {
-    return res.status(400).json({
-      success: false,
-      message: "Password must be at least 6 characters",
-    });
+  // email obrigatório e válido
+  if (
+    typeof email !== "string" ||
+    !email.includes("@") ||
+    email.trim().length < 5
+  ) {
+    throw new AppError("Invalid email", 400);
   }
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-  if (!emailRegex.test(email)) {
-    return res.status(400).json({
-      success: false,
-      message: "Invalid email format",
-    });
+  // password obrigatório e válido
+  if (typeof password !== "string" || password.trim().length < 6) {
+    throw new AppError("Password must be at least 6 characters", 400);
   }
+
+  // ✅ NORMALIZAÇÃO (parte mais importante)
+  req.body.name = name.trim();
+  req.body.email = email.trim().toLowerCase();
+  req.body.password = password.trim();
 
   next();
 }
 
-module.exports = validateRegister; // 👈 ISSO é o ponto-chave
+module.exports = validateRegister;
